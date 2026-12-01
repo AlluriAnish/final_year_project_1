@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import threading
 from pathlib import Path
@@ -9,7 +10,9 @@ import numpy as np
 
 LABELS = ("plastic", "metal", "glass", "organic")
 IMAGE_SIZE = 224
-DEFAULT_MODEL_PATH = Path(__file__).parent / "models" / "waste_classifier.keras"
+MODEL_DIR = Path(__file__).parent / "models"
+DEFAULT_MODEL_PATH = MODEL_DIR / "waste_classifier.keras"
+DEFAULT_TFLITE_MODEL_PATH = MODEL_DIR / "waste_classifier.tflite"
 
 
 class WasteImageError(ValueError):
@@ -18,17 +21,29 @@ class WasteImageError(ValueError):
 
 class WasteClassifier:
     def __init__(self) -> None:
-        self.model_path = Path(os.environ.get("WASTE_MODEL_PATH", DEFAULT_MODEL_PATH))
+        configured_path = os.environ.get("WASTE_MODEL_PATH")
+        if configured_path:
+            self.model_path = Path(configured_path)
+        elif DEFAULT_MODEL_PATH.is_file():
+            self.model_path = DEFAULT_MODEL_PATH
+        else:
+            self.model_path = DEFAULT_TFLITE_MODEL_PATH
         self._model = None
+        self._interpreter = None
+        self._interpreter_input_index: int | None = None
+        self._interpreter_output_index: int | None = None
+        self._model_labels: tuple[str, ...] = LABELS
         self._model_error: str | None = None
         self._load_attempted = False
         self._lock = threading.Lock()
+        self._prediction_lock = threading.Lock()
 
     def status(self) -> dict[str, object]:
         self._load_model()
+        model_ready = self._model is not None or self._interpreter is not None
         return {
-            "mode": "trained-model" if self._model is not None else "demo-heuristic",
-            "model_ready": self._model is not None,
+            "mode": "trained-model" if model_ready else "demo-heuristic",
+            "model_ready": model_ready,
             "model_path": str(self.model_path),
             "model_error": self._model_error,
             "classes": list(LABELS),
@@ -48,10 +63,25 @@ class WasteClassifier:
             raise WasteImageError("Use an image at least 24 by 24 pixels.")
 
         self._load_model()
+        if self._interpreter is not None:
+            side = min(height, width)
+            top = (height - side) // 2
+            left = (width - side) // 2
+            image = image[top : top + side, left : left + side]
+
         rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         resized = cv2.resize(rgb, (IMAGE_SIZE, IMAGE_SIZE), interpolation=cv2.INTER_AREA)
 
-        if self._model is not None:
+        if self._interpreter is not None:
+            batch = resized[np.newaxis, ...].astype(np.float32)
+            with self._prediction_lock:
+                self._interpreter.set_tensor(self._interpreter_input_index, batch)
+                self._interpreter.invoke()
+                raw_scores = self._interpreter.get_tensor(self._interpreter_output_index)[0]
+            label_indices = [self._model_labels.index(label) for label in LABELS]
+            scores = np.asarray(raw_scores[label_indices], dtype=np.float64)
+            mode = "trained-model"
+        elif self._model is not None:
             scores = np.asarray(self._model.predict(resized[np.newaxis, ...], verbose=0)[0], dtype=np.float64)
             mode = "trained-model"
         else:
@@ -88,9 +118,32 @@ class WasteClassifier:
             if not self.model_path.is_file():
                 return
             try:
-                from tensorflow import keras
+                if self.model_path.suffix.lower() == ".tflite":
+                    import tensorflow as tf
 
-                self._model = keras.models.load_model(self.model_path)
+                    labels_path = self.model_path.with_name("labels.json")
+                    self._model_labels = tuple(json.loads(labels_path.read_text(encoding="utf-8")))
+                    if len(self._model_labels) != len(LABELS) or set(self._model_labels) != set(LABELS):
+                        raise ValueError(f"{labels_path} must contain exactly these labels: {', '.join(LABELS)}")
+
+                    interpreter = tf.lite.Interpreter(model_path=str(self.model_path))
+                    interpreter.allocate_tensors()
+                    input_details = interpreter.get_input_details()[0]
+                    output_details = interpreter.get_output_details()[0]
+                    if tuple(input_details["shape"]) != (1, IMAGE_SIZE, IMAGE_SIZE, 3):
+                        raise ValueError("TFLite model must accept a 1x224x224x3 image.")
+                    if input_details["dtype"] != np.float32:
+                        raise ValueError("TFLite model must accept float32 image input.")
+                    if tuple(output_details["shape"]) != (1, len(LABELS)):
+                        raise ValueError("TFLite model must return one score for each of the four classes.")
+
+                    self._interpreter = interpreter
+                    self._interpreter_input_index = input_details["index"]
+                    self._interpreter_output_index = output_details["index"]
+                else:
+                    from tensorflow import keras
+
+                    self._model = keras.models.load_model(self.model_path)
             except Exception as error:  # Keep the upload workflow available in demo mode.
                 self._model_error = f"Could not load model: {error}"
 

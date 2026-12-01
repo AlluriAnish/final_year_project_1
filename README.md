@@ -4,7 +4,9 @@ A final-year project proof of concept for classifying images into **plastic, met
 
 ## Current behavior
 
-The app starts before a model has been trained. Until `models/waste_classifier.keras` exists, predictions use a simple visual heuristic and are marked **Demo heuristic** in the interface. This is only a development placeholder, not a trained AI model and not suitable for real waste sorting decisions. Train the CNN on a representative, correctly labeled dataset before presenting model accuracy or using the predictions operationally.
+The app starts without a model. It uses `models/waste_classifier.keras` when present, or a TensorFlow Lite model at `models/waste_classifier.tflite` with a matching `models/labels.json`. If neither model is available, predictions use a simple visual heuristic marked **Demo heuristic**. The heuristic is not a trained AI model and is not suitable for real waste sorting decisions.
+
+The TensorFlow Lite model currently available in the local development folder came from a separate downloaded project archive. Its original training images are not included here, so its reported accuracy cannot be independently reproduced. The model and labels are ignored by Git and are not included in this repository.
 
 Images are processed in memory and are not saved by the server. Uploads are limited to 10 MB.
 
@@ -48,7 +50,7 @@ Supported image formats are those readable by TensorFlow/Keras. Aim for varied l
 python train.py --data data --epochs 25 --batch-size 32
 ```
 
-The script saves the best validation checkpoint and final model to `models/waste_classifier.keras`. Restart Flask after training; the model is loaded lazily when the app starts serving health or prediction requests. To use a model elsewhere, set `WASTE_MODEL_PATH` before starting Flask:
+The script saves the best validation checkpoint and final model to `models/waste_classifier.keras`. Restart Flask after training; the model is loaded lazily when the app starts serving health or prediction requests. Keras model files take precedence over TensorFlow Lite files. To use a model elsewhere, set `WASTE_MODEL_PATH` before starting Flask:
 
 ```powershell
 $env:WASTE_MODEL_PATH = "C:\path\to\waste_classifier.keras"

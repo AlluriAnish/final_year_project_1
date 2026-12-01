@@ -7,5 +7,7 @@ venv/
 .vscode/
 models/*.keras
 models/*.h5
+models/*.tflite
+models/labels.json
 data/**
 !data/README.md
