@@ -29,7 +29,7 @@ async function checkHealth() {
     modeStatus.dataset.mode = health.mode;
     statusText.textContent = health.model_ready ? 'TRAINED MODEL' : 'DEMO MODE';
     modeNote.textContent = health.model_ready
-      ? 'Predictions use your trained CNN model.'
+      ? 'Predictions use the installed image-classification model.'
       : 'Demo heuristic only. Train a CNN model before reporting results.';
   } catch {
     modeStatus.dataset.mode = 'error';
