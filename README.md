@@ -13,7 +13,7 @@ Images are processed in memory and are not saved by the server. Uploads are limi
 Python 3.11-3.13 is recommended with a current TensorFlow release.
 
 ```powershell
-py -3.11 -m venv .venv
+py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
