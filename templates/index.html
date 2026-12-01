@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f1e9">
+  <title>Sortwise | Waste Vision</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="wordmark" href="/" aria-label="Sortwise home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>sortwise<span class="wordmark-dot">.</span></span>
+      </a>
+      <div class="topbar-meta">
+        <span class="live-indicator"><span></span> VISION LAB</span>
+        <span class="topbar-divider"></span>
+        <span class="project-name">WASTE IDENTIFICATION SYSTEM</span>
+      </div>
+      <div id="model-status" class="model-status" data-mode="loading">
+        <span class="status-dot"></span><span id="model-status-text">CHECKING MODEL</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="intro-column" aria-labelledby="page-title">
+        <p class="eyebrow"><span>01</span> COMPUTER VISION / CLASSIFICATION</p>
+        <h1 id="page-title">Waste, seen<br>in a <em>new light.</em></h1>
+        <p class="intro-copy">A visual sorting study across four everyday material streams.</p>
+        <div class="class-list" aria-label="Classification classes">
+          <div class="class-row"><span class="class-swatch plastic"></span><span>Plastic</span><span class="class-code">PL-01</span></div>
+          <div class="class-row"><span class="class-swatch metal"></span><span>Metal</span><span class="class-code">MT-02</span></div>
+          <div class="class-row"><span class="class-swatch glass"></span><span>Glass</span><span class="class-code">GL-03</span></div>
+          <div class="class-row"><span class="class-swatch organic"></span><span>Organic</span><span class="class-code">OR-04</span></div>
+        </div>
+        <div class="footnote"><span class="footnote-mark">i</span><span id="mode-note">Model status is loading.</span></div>
+      </section>
+
+      <section class="work-column" aria-label="Waste image classifier">
+        <div class="work-heading">
+          <div>
+            <p class="eyebrow">ANALYSIS DESK <span class="heading-slash">/</span> 4 CLASSES</p>
+            <h2>Identify material</h2>
+          </div>
+          <span class="session-id">SESSION <b>001</b></span>
+        </div>
+
+        <div class="source-tabs" role="tablist" aria-label="Image source">
+          <button class="source-tab active" id="upload-tab" role="tab" aria-selected="true" type="button" data-source="upload">Image file</button>
+          <button class="source-tab" id="camera-tab" role="tab" aria-selected="false" type="button" data-source="camera">Live camera</button>
+        </div>
+
+        <div class="capture-area">
+          <div id="upload-pane" class="source-pane active" role="tabpanel" aria-labelledby="upload-tab">
+            <label id="drop-zone" class="drop-zone" for="image-input">
+              <input id="image-input" type="file" accept="image/*" hidden>
+              <span class="drop-glyph" aria-hidden="true">+</span>
+              <span class="drop-title">Choose an image</span>
+              <span class="drop-subtitle">JPG, PNG, WEBP · UP TO 10 MB</span>
+            </label>
+            <div id="upload-preview" class="preview-frame hidden">
+              <img id="preview-image" alt="Selected waste item preview">
+              <button id="clear-image" class="clear-button" type="button" aria-label="Remove selected image" title="Remove image">×</button>
+              <span class="preview-label">INPUT IMAGE</span>
+            </div>
+            <button id="classify-button" class="primary-button" type="button" disabled>
+              <span>Classify image</span><span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+
+          <div id="camera-pane" class="source-pane" role="tabpanel" aria-labelledby="camera-tab" hidden>
+            <div class="camera-frame">
+              <video id="camera-video" autoplay playsinline muted></video>
+              <canvas id="camera-canvas" hidden></canvas>
+              <div id="camera-placeholder" class="camera-placeholder">
+                <span class="camera-crosshair" aria-hidden="true">+</span>
+                <span>CAMERA STANDBY</span>
+              </div>
+              <span id="camera-live-label" class="camera-live-label hidden"><i></i> LIVE</span>
+            </div>
+            <div class="camera-controls">
+              <button id="camera-start" class="secondary-button" type="button">Enable camera</button>
+              <button id="camera-scan" class="primary-button" type="button" disabled>Start live scan <span class="button-arrow" aria-hidden="true">↗</span></button>
+            </div>
+            <p id="camera-message" class="camera-message" aria-live="polite">Camera permission is needed for live scan.</p>
+          </div>
+        </div>
+
+        <div class="result-section" aria-live="polite">
+          <div class="result-topline">
+            <p class="eyebrow">CLASSIFICATION RESULT</p>
+            <span id="result-state" class="result-state">WAITING FOR IMAGE</span>
+          </div>
+          <div class="result-main">
+            <div class="result-label-wrap">
+              <span id="result-swatch" class="result-swatch"></span>
+              <h3 id="result-label">Awaiting<br>sample<span>.</span></h3>
+            </div>
+            <div class="confidence-block">
+              <span class="confidence-label">CONFIDENCE</span>
+              <strong id="result-confidence">--<small>%</small></strong>
+            </div>
+          </div>
+          <div id="result-note" class="result-note">Submit an image to begin analysis.</div>
+          <div id="prediction-list" class="prediction-list" aria-label="Class confidence breakdown"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      <span>FINAL YEAR PROJECT <b>·</b> CNN-BASED PROOF OF CONCEPT</span>
+      <span>OPENCV <b>+</b> TENSORFLOW / KERAS <b>+</b> FLASK</span>
+    </footer>
+  </div>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

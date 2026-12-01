@@ -1,0 +1,1 @@
+Place the dataset here using the layout documented in the root README. Keep local images out of Git; this directory is ignored except for this note.

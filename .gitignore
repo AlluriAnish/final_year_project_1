@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.pytest_cache/
+.vscode/
+models/*.keras
+models/*.h5
+data/**
+!data/README.md
